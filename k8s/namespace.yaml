@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sdl-demo
+  labels:
+    app.kubernetes.io/managed-by: kubectl
+    purpose: sdl-experiment-queue-demo

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sdl-queue-config
+  namespace: sdl-demo
+  labels:
+    app: sdl-queue
+data:
+  LOG_LEVEL: "INFO"
+  NUM_WORKERS: "2"
+  MAX_QUEUE_SIZE: "500"
+  HOST: "0.0.0.0"
+  PORT: "8000"
