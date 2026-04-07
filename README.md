@@ -208,13 +208,86 @@ curl -s -X POST http://localhost:30080/experiments \
 ├── tests/
 │   └── test_api.py          # pytest + httpx AsyncClient
 ├── .github/workflows/
-│   └── ci.yml               # lint + typecheck + test on push
+│   ├── ci.yml               # lint + typecheck + test on PR/push
+│   └── deploy-railway.yml   # auto-deploy to Railway on push to main
+├── terraform/
+│   ├── main.tf              # Railway provider + project + service
+│   ├── variables.tf         # railway_token variable
+│   ├── outputs.tf           # service URL output
+│   └── README.md            # terraform init / plan / apply guide
 ├── Dockerfile               # multi-stage, non-root
 ├── Makefile
 ├── pyproject.toml
 ├── requirements.txt
 └── requirements-dev.txt
 ```
+
+---
+
+## Deploy
+
+### Option A — Local Kubernetes (kind)
+
+```bash
+# Create cluster, build image, load into kind, deploy manifests
+make all
+
+# Verify
+kubectl get pods -n sdl-demo
+kubectl get hpa -n sdl-demo
+
+# API at http://localhost:30080
+```
+
+### Option B — Railway (cloud, one command)
+
+Railway builds the Dockerfile and injects `$PORT` automatically.
+
+```bash
+# 1. Install Railway CLI
+brew install railway
+
+# 2. Login
+railway login
+
+# 3. Deploy
+railway up
+```
+
+Live demo: _add your Railway URL here after first deploy_
+
+> Free tier: ~500 hours/month — enough for demos. See [`railway.md`](railway.md) for details.
+
+### Option C — GitOps via GitHub Actions (auto-deploy on push to main)
+
+[![Deploy → Railway](https://github.com/YOUR_ORG/sdl-k8s-demo/actions/workflows/deploy-railway.yml/badge.svg)](https://github.com/YOUR_ORG/sdl-k8s-demo/actions/workflows/deploy-railway.yml)
+
+Every push to `main` runs the full quality gate (lint + typecheck + tests) and, if it passes, deploys to Railway automatically.
+
+**One-time setup:**
+
+1. Generate a Railway token at <https://railway.app/account/tokens>
+2. Add it as a GitHub secret: **Settings → Secrets and variables → Actions → New repository secret**
+   - Name: `RAILWAY_TOKEN`
+   - Value: your token
+3. Push to `main` — the [deploy-railway workflow](.github/workflows/deploy-railway.yml) takes over.
+
+### Option D — IaC via Terraform
+
+Declaratively provision the Railway project, service, and environment variables:
+
+```bash
+cd terraform
+terraform init
+
+export TF_VAR_railway_token="your-token-here"
+terraform plan
+terraform apply
+
+terraform output service_url   # → https://your-service.up.railway.app
+```
+
+See [`terraform/README.md`](terraform/README.md) for full details and remote-state configuration.
 
 ---
 

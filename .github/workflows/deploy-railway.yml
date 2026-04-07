@@ -1,0 +1,66 @@
+# Deploy to Railway on every push to main.
+#
+# Required GitHub secret:
+#   RAILWAY_TOKEN — generate at https://railway.app/account/tokens
+#   then add via: GitHub repo → Settings → Secrets and variables → Actions → New repository secret
+#
+# The deploy job calls `railway up --service api --detach` which triggers a
+# Railway build from the committed Dockerfile and returns immediately
+# (the build progress is visible in the Railway dashboard).
+
+name: Deploy → Railway
+
+on:
+  push:
+    branches: ["main"]
+
+jobs:
+  # ── 1. quality gate (mirrors ci.yml) ────────────────────────────────────────
+  test:
+    name: Lint · Typecheck · Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: Lint (ruff check)
+        run: ruff check app/ tests/
+
+      - name: Format check (ruff format)
+        run: ruff format --check app/ tests/
+
+      - name: Type check (mypy)
+        run: mypy app/ --strict
+
+      - name: Unit tests
+        run: pytest tests/ -v --tb=short --cov=app --cov-report=term-missing
+
+  # ── 2. deploy (only if tests pass) ──────────────────────────────────────────
+  deploy:
+    name: Deploy to Railway
+    runs-on: ubuntu-latest
+    needs: test
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Deploy
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway up --service api --detach
